@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_black">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:layout_marginBottom="16dp">
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_back" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="RDX Pro Settings"
+                android:textColor="#FFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:layout_marginBottom="12dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="JPEG Photo Quality" android:textColor="#FFF" android:textSize="14sp"/>
+                <TextView android:id="@+id/tvQualityVal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="95%" android:textColor="@color/accent_gold"/>
+            </LinearLayout>
+            <SeekBar android:id="@+id/seekQuality" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="50" android:layout_marginTop="6dp"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:layout_marginBottom="12dp">
+            <Switch android:id="@+id/switchVolumeShutter" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Volume Button Shutter" android:textColor="#FFF" android:paddingVertical="6dp"/>
+            <Switch android:id="@+id/switchSaveOriginal" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Save Original + Edited (Protect Mode)" android:textColor="#FFF" android:paddingVertical="6dp"/>
+            <Switch android:id="@+id/switchLevel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Electronic Level Indicator" android:textColor="#FFF" android:paddingVertical="6dp"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:layout_marginBottom="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Save Location" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+            <TextView android:id="@+id/tvSaveFolder" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="DCIM/RDXCameraPro" android:textColor="@color/accent_gold" android:textSize="14sp" android:layout_marginTop="4dp"/>
+            <Button android:id="@+id/btnToggleFolder" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Switch Folder (DCIM / Pictures)" android:layout_marginTop="8dp"/>
+            <TextView android:id="@+id/tvStorageStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Available Storage: --" android:textColor="@color/text_secondary" android:textSize="12sp" android:layout_marginTop="8dp"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp">
+            <TextView android:id="@+id/tvCrashStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Crash Protection: Active" android:textColor="@color/accent_green" android:textSize="12sp"/>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
