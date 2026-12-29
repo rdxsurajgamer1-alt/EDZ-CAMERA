@@ -35,6 +35,7 @@ import com.rdx.camerapro.camera.CameraHardwareInfo
 import com.rdx.camerapro.camera.CameraMode
 import com.rdx.camerapro.camera.CameraSettings
 import com.rdx.camerapro.camera.ColorFilterPreset
+import com.rdx.camerapro.camera.ColorWheelState
 import com.rdx.camerapro.camera.FlashModeOption
 import com.rdx.camerapro.camera.TorchMode
 import com.rdx.camerapro.camera.VideoResolutionPreset
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     private val settings = CameraSettings()
     private var activePanel: String? = null // "COLOR", "BEAUTY", "BLUR", "PRO", "VIDEO"
+    private var activeWheelIndex: Int = 0
     private var currentZoom = 0f
     private var isProcessing = false
     private var recordingSeconds = 0
@@ -254,6 +256,27 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         binding.btnPanelBlur.setOnClickListener { togglePanel("BLUR") }
         binding.btnPanelPro.setOnClickListener { togglePanel("PRO") }
         binding.btnPanelVideo.setOnClickListener { togglePanel("VIDEO") }
+
+        binding.btnColorDone.setOnClickListener { togglePanel("COLOR") }
+        binding.btnColorReset.setOnClickListener { resetAllColorGrading() }
+        binding.wheelTabShadows.setOnClickListener { selectColorWheel(0) }
+        binding.wheelTabMidtones.setOnClickListener { selectColorWheel(1) }
+        binding.wheelTabHighlights.setOnClickListener { selectColorWheel(2) }
+        binding.wheelTabGlobal.setOnClickListener { selectColorWheel(3) }
+        binding.colorWheelView.onColorChanged = { hue, sat ->
+            val w = getActiveWheel()
+            w.hue = hue
+            w.sat = sat
+            binding.tvWheelHueSat.text = String.format(Locale.US, "Hue %d   Sat %d", hue.toInt(), (sat * 100).toInt())
+            applyPreviewColorFilter()
+        }
+        bindSeek(binding.seekWheelLuminance, 50) { p ->
+            val lum = p - 50
+            getActiveWheel().luminance = lum
+            binding.tvWheelLumVal.text = "$lum"
+            applyPreviewColorFilter()
+        }
+        selectColorWheel(0)
 
         // Color Grading presets & sliders
         binding.chipFilterNatural.setOnClickListener { setFilter(ColorFilterPreset.NATURAL) }
@@ -464,6 +487,50 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         binding.panelBlur.visibility = if (activePanel == "BLUR") View.VISIBLE else View.GONE
         binding.panelPro.visibility = if (activePanel == "PRO") View.VISIBLE else View.GONE
         binding.panelVideo.visibility = if (activePanel == "VIDEO") View.VISIBLE else View.GONE
+    }
+
+    private fun getActiveWheel(): ColorWheelState = when (activeWheelIndex) {
+        0 -> settings.shadowsWheel
+        1 -> settings.midtonesWheel
+        2 -> settings.highlightsWheel
+        else -> settings.globalWheel
+    }
+
+    private fun selectColorWheel(index: Int) {
+        activeWheelIndex = index
+        val tabs = listOf(binding.wheelTabShadows, binding.wheelTabMidtones, binding.wheelTabHighlights, binding.wheelTabGlobal)
+        val names = listOf("Shadows", "Midtones", "Highlights", "Global")
+        tabs.forEachIndexed { i, tv -> tv.setTextColor(getColor(if (i == index) R.color.accent_gold else R.color.text_secondary)) }
+        binding.tvActiveWheelName.text = names[index]
+        val w = getActiveWheel()
+        binding.colorWheelView.setHueSat(w.hue, w.sat)
+        binding.tvWheelHueSat.text = String.format(Locale.US, "Hue %d   Sat %d", w.hue.toInt(), (w.sat * 100).toInt())
+        binding.seekWheelLuminance.progress = (w.luminance + 50).coerceIn(0, 100)
+        binding.tvWheelLumVal.text = "${w.luminance}"
+    }
+
+    private fun resetAllColorGrading() {
+        settings.filterPreset = ColorFilterPreset.NATURAL
+        settings.filterIntensity = 80
+        settings.brightness = 0
+        settings.contrast = 0
+        settings.saturation = 0
+        settings.warmth = 0
+        settings.sharpness = 20
+        settings.shadowsWheel = ColorWheelState()
+        settings.midtonesWheel = ColorWheelState()
+        settings.highlightsWheel = ColorWheelState()
+        settings.globalWheel = ColorWheelState()
+        binding.seekFilterIntensity.progress = 80
+        binding.seekBrightness.progress = 50
+        binding.seekContrast.progress = 50
+        binding.seekSaturation.progress = 50
+        binding.seekWarmth.progress = 50
+        binding.seekSharpness.progress = 20
+        selectColorWheel(activeWheelIndex)
+        applyPreviewColorFilter()
+        updateTopBadges()
+        Toast.makeText(this, "Color grading reset to Natural", Toast.LENGTH_SHORT).show()
     }
 
     private fun setFilter(preset: ColorFilterPreset) {

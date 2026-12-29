@@ -258,7 +258,7 @@
         android:layout_gravity="bottom"
         android:orientation="vertical">
 
-        <!-- EXPANDABLE PANEL: COLOR GRADING -->
+        <!-- EXPANDABLE PANEL: COLOR GRADING (4-Wheel Lightroom Style + Reset) -->
         <LinearLayout
             android:id="@+id/panelColor"
             android:layout_width="match_parent"
@@ -271,26 +271,61 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:gravity="center">
-                <TextView android:id="@+id/chipFilterNatural" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="6dp" android:text="Natural" android:textColor="#FFF" android:textSize="11sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="4dp"/>
-                <TextView android:id="@+id/chipFilterCinematic" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="6dp" android:text="Cinema" android:textColor="#FFF" android:textSize="11sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="4dp"/>
-                <TextView android:id="@+id/chipFilterTeal" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="6dp" android:text="Teal" android:textColor="#FFF" android:textSize="11sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="4dp"/>
-                <TextView android:id="@+id/chipFilterWarm" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="6dp" android:text="Warm" android:textColor="#FFF" android:textSize="11sp" android:background="@drawable/bg_pill_dark"/>
+                android:layout_marginBottom="8dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Color Grading" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:id="@+id/btnColorReset" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_dark" android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:text="RESET" android:textColor="@color/accent_red" android:textSize="11sp" android:textStyle="bold" android:layout_marginEnd="6dp" />
+                <TextView android:id="@+id/btnColorDone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_pill_dark" android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:text="DONE" android:textColor="@color/accent_gold" android:textSize="11sp" android:textStyle="bold" />
             </LinearLayout>
 
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Filter Intensity" android:textColor="@color/text_secondary" android:textSize="10sp"/>
-            <SeekBar android:id="@+id/seekFilterIntensity" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Brightness" android:textColor="@color/text_secondary" android:textSize="10sp"/>
-            <SeekBar android:id="@+id/seekBrightness" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Contrast" android:textColor="@color/text_secondary" android:textSize="10sp"/>
-            <SeekBar android:id="@+id/seekContrast" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Saturation" android:textColor="@color/text_secondary" android:textSize="10sp"/>
-            <SeekBar android:id="@+id/seekSaturation" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Warmth" android:textColor="@color/text_secondary" android:textSize="10sp"/>
-            <SeekBar android:id="@+id/seekWarmth" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sharpness" android:textColor="@color/text_secondary" android:textSize="10sp"/>
-            <SeekBar android:id="@+id/seekSharpness" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal" android:layout_marginBottom="6dp">
+                <TextView android:id="@+id/wheelTabShadows" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:paddingVertical="6dp" android:text="● Shadows" android:textColor="@color/accent_gold" android:textSize="10sp" android:textStyle="bold" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="3dp"/>
+                <TextView android:id="@+id/wheelTabMidtones" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:paddingVertical="6dp" android:text="◉ Midtones" android:textColor="@color/text_secondary" android:textSize="10sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="3dp"/>
+                <TextView android:id="@+id/wheelTabHighlights" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:paddingVertical="6dp" android:text="○ Highlights" android:textColor="@color/text_secondary" android:textSize="10sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="3dp"/>
+                <TextView android:id="@+id/wheelTabGlobal" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:paddingVertical="6dp" android:text="◐ Global" android:textColor="@color/text_secondary" android:textSize="10sp" android:background="@drawable/bg_pill_dark"/>
+            </LinearLayout>
+
+            <com.rdx.camerapro.ui.views.ColorWheelView
+                android:id="@+id/colorWheelView"
+                android:layout_width="176dp"
+                android:layout_height="176dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginVertical="4dp" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:layout_marginTop="2dp">
+                <TextView android:id="@+id/tvActiveWheelName" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Shadows" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvWheelHueSat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hue 0   Sat 0" android:textColor="@color/accent_cyan" android:textSize="11sp" android:fontFamily="monospace" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="2dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Luminance" android:textColor="@color/text_secondary" android:textSize="10sp"/>
+                <TextView android:id="@+id/tvWheelLumVal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/accent_gold" android:textSize="10sp"/>
+            </LinearLayout>
+            <SeekBar android:id="@+id/seekWheelLuminance" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="50"/>
+
+            <ScrollView android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginTop="4dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:layout_marginBottom="4dp">
+                        <TextView android:id="@+id/chipFilterNatural" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="5dp" android:text="Natural" android:textColor="#FFF" android:textSize="10sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="3dp"/>
+                        <TextView android:id="@+id/chipFilterCinematic" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="5dp" android:text="Cinema" android:textColor="#FFF" android:textSize="10sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="3dp"/>
+                        <TextView android:id="@+id/chipFilterTeal" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="5dp" android:text="Teal" android:textColor="#FFF" android:textSize="10sp" android:background="@drawable/bg_pill_dark" android:layout_marginEnd="3dp"/>
+                        <TextView android:id="@+id/chipFilterWarm" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:padding="5dp" android:text="Warm" android:textColor="#FFF" android:textSize="10sp" android:background="@drawable/bg_pill_dark"/>
+                    </LinearLayout>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Filter Intensity" android:textColor="@color/text_secondary" android:textSize="10sp"/>
+                    <SeekBar android:id="@+id/seekFilterIntensity" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Brightness" android:textColor="@color/text_secondary" android:textSize="10sp"/>
+                    <SeekBar android:id="@+id/seekBrightness" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Contrast" android:textColor="@color/text_secondary" android:textSize="10sp"/>
+                    <SeekBar android:id="@+id/seekContrast" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Saturation" android:textColor="@color/text_secondary" android:textSize="10sp"/>
+                    <SeekBar android:id="@+id/seekSaturation" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Warmth" android:textColor="@color/text_secondary" android:textSize="10sp"/>
+                    <SeekBar android:id="@+id/seekWarmth" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sharpness" android:textColor="@color/text_secondary" android:textSize="10sp"/>
+                    <SeekBar android:id="@+id/seekSharpness" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" />
+                </LinearLayout>
+            </ScrollView>
         </LinearLayout>
 
         <!-- EXPANDABLE PANEL: AI FACE BEAUTY -->

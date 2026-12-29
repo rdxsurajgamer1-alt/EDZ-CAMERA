@@ -2,11 +2,13 @@ package com.rdx.camerapro.processing
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import com.rdx.camerapro.camera.CameraSettings
 import com.rdx.camerapro.camera.ColorFilterPreset
+import com.rdx.camerapro.camera.ColorWheelState
 
 object ColorGradingEngine {
 
@@ -14,7 +16,6 @@ object ColorGradingEngine {
         val result = ColorMatrix()
         val intensity = (settings.filterIntensity / 100f).coerceIn(0f, 1f)
 
-        // Preset base matrix
         val presetMatrix = when (settings.filterPreset) {
             ColorFilterPreset.NATURAL -> ColorMatrix()
             ColorFilterPreset.CINEMATIC -> ColorMatrix(floatArrayOf(
@@ -38,7 +39,6 @@ object ColorGradingEngine {
             ColorFilterPreset.CUSTOM -> ColorMatrix()
         }
 
-        // Blend identity -> presetMatrix by intensity
         val identity = ColorMatrix().array
         val target = presetMatrix.array
         val blended = FloatArray(20)
@@ -47,13 +47,11 @@ object ColorGradingEngine {
         }
         result.set(blended)
 
-        // Saturation (-50..50 -> 0.5..1.5)
         val sat = (1f + settings.saturation / 50f).coerceIn(0f, 2f)
         val satMatrix = ColorMatrix()
         satMatrix.setSaturation(sat)
         result.postConcat(satMatrix)
 
-        // Contrast & Brightness
         val contrastScale = (1f + settings.contrast / 100f).coerceIn(0.5f, 1.7f)
         val brightnessOffset = settings.brightness * 1.8f
         val translate = (-0.5f * contrastScale + 0.5f) * 255f + brightnessOffset
@@ -65,7 +63,6 @@ object ColorGradingEngine {
         ))
         result.postConcat(cbMatrix)
 
-        // Warmth (-50..50)
         if (settings.warmth != 0) {
             val w = settings.warmth / 50f
             val warmMatrix = ColorMatrix(floatArrayOf(
@@ -77,7 +74,50 @@ object ColorGradingEngine {
             result.postConcat(warmMatrix)
         }
 
+        applyWheelToMatrix(result, settings.shadowsWheel, 0)
+        applyWheelToMatrix(result, settings.midtonesWheel, 1)
+        applyWheelToMatrix(result, settings.highlightsWheel, 2)
+        applyWheelToMatrix(result, settings.globalWheel, 3)
+
         return result
+    }
+
+    private fun applyWheelToMatrix(target: ColorMatrix, wheel: ColorWheelState, mode: Int) {
+        if (wheel.sat <= 0.005f && wheel.luminance == 0) return
+        val rgb = Color.HSVToColor(floatArrayOf(wheel.hue, 1f, 1f))
+        val rN = (Color.red(rgb) / 255f) - 0.5f
+        val gN = (Color.green(rgb) / 255f) - 0.5f
+        val bN = (Color.blue(rgb) / 255f) - 0.5f
+        val s = wheel.sat.coerceIn(0f, 1f)
+        val lum = wheel.luminance.toFloat()
+
+        val mat = when (mode) {
+            0 -> ColorMatrix(floatArrayOf(
+                1f, 0f, 0f, 0f, rN * s * 65f + lum * 0.7f,
+                0f, 1f, 0f, 0f, gN * s * 65f + lum * 0.7f,
+                0f, 0f, 1f, 0f, bN * s * 65f + lum * 0.7f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+            1 -> ColorMatrix(floatArrayOf(
+                1f + rN * s * 0.25f, 0f, 0f, 0f, rN * s * 28f + lum * 0.9f,
+                0f, 1f + gN * s * 0.25f, 0f, 0f, gN * s * 28f + lum * 0.9f,
+                0f, 0f, 1f + bN * s * 0.25f, 0f, bN * s * 28f + lum * 0.9f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+            2 -> ColorMatrix(floatArrayOf(
+                1f + rN * s * 0.45f, 0f, 0f, 0f, lum * 0.75f,
+                0f, 1f + gN * s * 0.45f, 0f, 0f, lum * 0.75f,
+                0f, 0f, 1f + bN * s * 0.45f, 0f, lum * 0.75f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+            else -> ColorMatrix(floatArrayOf(
+                1f + rN * s * 0.30f, 0f, 0f, 0f, rN * s * 32f + lum * 1.2f,
+                0f, 1f + gN * s * 0.30f, 0f, 0f, gN * s * 32f + lum * 1.2f,
+                0f, 0f, 1f + bN * s * 0.30f, 0f, bN * s * 32f + lum * 1.2f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+        }
+        target.postConcat(mat)
     }
 
     fun applyColorGrading(src: Bitmap, settings: CameraSettings): Bitmap {
@@ -91,8 +131,6 @@ object ColorGradingEngine {
             val sharpened = ImageUtils.applySharpness(output, settings.sharpness)
             if (sharpened != output) output.recycle()
             sharpened
-        } else {
-            output
-        }
+        } else output
     }
 }

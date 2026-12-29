@@ -1,5 +1,11 @@
 package com.rdx.camerapro.camera
 
+data class ColorWheelState(
+    var hue: Float = 0f,
+    var sat: Float = 0f,
+    var luminance: Int = 0
+)
+
 data class CameraSettings(
     var mode: CameraMode = CameraMode.PHOTO,
     var isFrontCamera: Boolean = false,
@@ -28,6 +34,11 @@ data class CameraSettings(
     var saturation: Int = 0,       // -50..50
     var sharpness: Int = 20,       // 0..100
     var warmth: Int = 0,           // -50..50
+
+    var shadowsWheel: ColorWheelState = ColorWheelState(),
+    var midtonesWheel: ColorWheelState = ColorWheelState(),
+    var highlightsWheel: ColorWheelState = ColorWheelState(),
+    var globalWheel: ColorWheelState = ColorWheelState(),
 
     // Face Beauty
     var faceSmoothEnabled: Boolean = false,
