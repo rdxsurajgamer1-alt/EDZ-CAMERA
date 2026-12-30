@@ -194,4 +194,60 @@ object ImageUtils {
         }
         return Bitmap.createBitmap(origPix, w, h, Bitmap.Config.ARGB_8888)
     }
+
+    fun applyPop(src: Bitmap, amount: Int): Bitmap {
+        if (amount <= 0) return src
+        val f = (amount / 100f).coerceIn(0f, 1f)
+        val blur = fastBlur(src, 4)
+        val w = src.width
+        val h = src.height
+        val orig = IntArray(w * h)
+        val bl = IntArray(w * h)
+        src.getPixels(orig, 0, w, 0, 0, w, h)
+        blur.getPixels(bl, 0, w, 0, 0, w, h)
+        blur.recycle()
+        for (i in orig.indices) {
+            val op = orig[i]; val bp = bl[i]
+            var r = (op shr 16) and 0xFF; var g = (op shr 8) and 0xFF; var b = op and 0xFF
+            val br = (bp shr 16) and 0xFF; val bg = (bp shr 8) and 0xFF; val bb = bp and 0xFF
+            r = (r + (r - br) * f * 0.65f).toInt().coerceIn(0, 255)
+            g = (g + (g - bg) * f * 0.65f).toInt().coerceIn(0, 255)
+            b = (b + (b - bb) * f * 0.65f).toInt().coerceIn(0, 255)
+            val avg = (r + g + b) / 3f
+            r = (avg + (r - avg) * (1f + f * 0.35f)).toInt().coerceIn(0, 255)
+            g = (avg + (g - avg) * (1f + f * 0.35f)).toInt().coerceIn(0, 255)
+            b = (avg + (b - avg) * (1f + f * 0.35f)).toInt().coerceIn(0, 255)
+            orig[i] = (op and 0xFF000000.toInt()) or (r shl 16) or (g shl 8) or b
+        }
+        return Bitmap.createBitmap(orig, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    fun applyDenoise(src: Bitmap, amount: Int): Bitmap {
+        if (amount <= 0) return src
+        val f = (amount / 100f).coerceIn(0f, 1f)
+        val radius = (1 + (f * 3f).toInt()).coerceIn(1, 4)
+        val blur = fastBlur(src, radius)
+        val w = src.width
+        val h = src.height
+        val orig = IntArray(w * h)
+        val bl = IntArray(w * h)
+        src.getPixels(orig, 0, w, 0, 0, w, h)
+        blur.getPixels(bl, 0, w, 0, 0, w, h)
+        blur.recycle()
+        val threshold = 16f + f * 26f
+        for (i in orig.indices) {
+            val op = orig[i]; val bp = bl[i]
+            val r = (op shr 16) and 0xFF; val g = (op shr 8) and 0xFF; val b = op and 0xFF
+            val br = (bp shr 16) and 0xFF; val bg = (bp shr 8) and 0xFF; val bb = bp and 0xFF
+            val diff = (kotlin.math.abs(r - br) + kotlin.math.abs(g - bg) + kotlin.math.abs(b - bb)) / 3f
+            if (diff < threshold) {
+                val blend = ((1f - diff / threshold) * f * 0.9f).coerceIn(0f, 0.9f)
+                val nr = (r + (br - r) * blend).toInt().coerceIn(0, 255)
+                val ng = (g + (bg - g) * blend).toInt().coerceIn(0, 255)
+                val nb = (b + (bb - b) * blend).toInt().coerceIn(0, 255)
+                orig[i] = (op and 0xFF000000.toInt()) or (nr shl 16) or (ng shl 8) or nb
+            }
+        }
+        return Bitmap.createBitmap(orig, w, h, Bitmap.Config.ARGB_8888)
+    }
 }
