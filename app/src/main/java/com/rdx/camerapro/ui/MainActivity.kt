@@ -35,6 +35,7 @@ import com.rdx.camerapro.camera.CameraHardwareInfo
 import com.rdx.camerapro.camera.CameraMode
 import com.rdx.camerapro.camera.CameraSettings
 import com.rdx.camerapro.camera.ColorFilterPreset
+import com.rdx.camerapro.camera.ColorMixChannel
 import com.rdx.camerapro.camera.ColorWheelState
 import com.rdx.camerapro.camera.FlashModeOption
 import com.rdx.camerapro.camera.TorchMode
@@ -67,6 +68,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private val settings = CameraSettings()
     private var activePanel: String? = null // "COLOR", "BEAUTY", "BLUR", "PRO", "VIDEO"
     private var activeWheelIndex: Int = 0
+    private var activeMixChannel: Int = 0
     private var currentZoom = 0f
     private var isProcessing = false
     private var recordingSeconds = 0
@@ -277,6 +279,16 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             applyPreviewColorFilter()
         }
         selectColorWheel(0)
+        binding.colorSubTabWheels.setOnClickListener { showColorSubTab(0) }
+        binding.colorSubTabMix.setOnClickListener { showColorSubTab(1) }
+        binding.colorSubTabBasic.setOnClickListener { showColorSubTab(2) }
+        showColorSubTab(0)
+        val mixViews = listOf(binding.mixRed, binding.mixOrange, binding.mixYellow, binding.mixGreen, binding.mixAqua, binding.mixBlue, binding.mixPurple, binding.mixMagenta)
+        mixViews.forEachIndexed { idx, tv -> tv.setOnClickListener { selectMixChannel(idx) } }
+        bindSeek(binding.seekMixHue, 50) { p -> val v = p - 50; settings.colorMix[activeMixChannel].hueShift = v; binding.tvMixHueVal.text = "$v"; applyPreviewColorFilter() }
+        bindSeek(binding.seekMixSat, 50) { p -> val v = p - 50; settings.colorMix[activeMixChannel].satShift = v; binding.tvMixSatVal.text = "$v"; applyPreviewColorFilter() }
+        bindSeek(binding.seekMixLum, 50) { p -> val v = p - 50; settings.colorMix[activeMixChannel].lumShift = v; binding.tvMixLumVal.text = "$v"; applyPreviewColorFilter() }
+        selectMixChannel(0)
 
         // Color Grading presets & sliders
         binding.chipFilterNatural.setOnClickListener { setFilter(ColorFilterPreset.NATURAL) }
@@ -521,6 +533,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         settings.midtonesWheel = ColorWheelState()
         settings.highlightsWheel = ColorWheelState()
         settings.globalWheel = ColorWheelState()
+        settings.colorMix = Array(8) { ColorMixChannel() }
+        selectMixChannel(activeMixChannel)
         binding.seekFilterIntensity.progress = 80
         binding.seekBrightness.progress = 50
         binding.seekContrast.progress = 50
@@ -531,6 +545,30 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         applyPreviewColorFilter()
         updateTopBadges()
         Toast.makeText(this, "Color grading reset to Natural", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showColorSubTab(tab: Int) {
+        binding.sectionColorWheels.visibility = if (tab == 0) View.VISIBLE else View.GONE
+        binding.sectionColorMix.visibility = if (tab == 1) View.VISIBLE else View.GONE
+        binding.sectionColorBasic.visibility = if (tab == 2) View.VISIBLE else View.GONE
+        binding.colorSubTabWheels.setTextColor(getColor(if (tab == 0) R.color.accent_gold else R.color.text_secondary))
+        binding.colorSubTabMix.setTextColor(getColor(if (tab == 1) R.color.accent_gold else R.color.text_secondary))
+        binding.colorSubTabBasic.setTextColor(getColor(if (tab == 2) R.color.accent_gold else R.color.text_secondary))
+    }
+
+    private fun selectMixChannel(index: Int) {
+        activeMixChannel = index
+        val names = listOf("Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta")
+        val dots = listOf(binding.mixRed, binding.mixOrange, binding.mixYellow, binding.mixGreen, binding.mixAqua, binding.mixBlue, binding.mixPurple, binding.mixMagenta)
+        dots.forEachIndexed { i, tv -> tv.text = if (i == index) "●" else "○" }
+        val ch = settings.colorMix[index]
+        binding.tvMixChannelName.text = "${names[index]} — Hue"
+        binding.seekMixHue.progress = (ch.hueShift + 50).coerceIn(0, 100)
+        binding.seekMixSat.progress = (ch.satShift + 50).coerceIn(0, 100)
+        binding.seekMixLum.progress = (ch.lumShift + 50).coerceIn(0, 100)
+        binding.tvMixHueVal.text = "${ch.hueShift}"
+        binding.tvMixSatVal.text = "${ch.satShift}"
+        binding.tvMixLumVal.text = "${ch.lumShift}"
     }
 
     private fun setFilter(preset: ColorFilterPreset) {

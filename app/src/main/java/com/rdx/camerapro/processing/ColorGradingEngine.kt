@@ -9,8 +9,11 @@ import android.graphics.Paint
 import com.rdx.camerapro.camera.CameraSettings
 import com.rdx.camerapro.camera.ColorFilterPreset
 import com.rdx.camerapro.camera.ColorWheelState
+import kotlin.math.abs
 
 object ColorGradingEngine {
+
+    private val CHANNEL_HUES = floatArrayOf(0f, 30f, 60f, 120f, 180f, 230f, 275f, 320f)
 
     fun buildColorMatrix(settings: CameraSettings): ColorMatrix {
         val result = ColorMatrix()
@@ -42,18 +45,25 @@ object ColorGradingEngine {
         val identity = ColorMatrix().array
         val target = presetMatrix.array
         val blended = FloatArray(20)
-        for (i in 0 until 20) {
-            blended[i] = identity[i] + (target[i] - identity[i]) * intensity
-        }
+        for (i in 0 until 20) blended[i] = identity[i] + (target[i] - identity[i]) * intensity
         result.set(blended)
 
-        val sat = (1f + settings.saturation / 50f).coerceIn(0f, 2f)
+        var mixSatBoost = 0f
+        var mixLumBoost = 0f
+        for (ch in settings.colorMix) {
+            mixSatBoost += ch.satShift
+            mixLumBoost += ch.lumShift
+        }
+        mixSatBoost = (mixSatBoost / 8f) * 0.45f
+        mixLumBoost = (mixLumBoost / 8f) * 0.55f
+
+        val sat = (1f + (settings.saturation + mixSatBoost) / 50f).coerceIn(0f, 2f)
         val satMatrix = ColorMatrix()
         satMatrix.setSaturation(sat)
         result.postConcat(satMatrix)
 
         val contrastScale = (1f + settings.contrast / 100f).coerceIn(0.5f, 1.7f)
-        val brightnessOffset = settings.brightness * 1.8f
+        val brightnessOffset = (settings.brightness + mixLumBoost) * 1.8f
         val translate = (-0.5f * contrastScale + 0.5f) * 255f + brightnessOffset
         val cbMatrix = ColorMatrix(floatArrayOf(
             contrastScale, 0f, 0f, 0f, translate,
@@ -120,6 +130,44 @@ object ColorGradingEngine {
         target.postConcat(mat)
     }
 
+    private fun applyColorMixPixels(src: Bitmap, settings: CameraSettings): Bitmap {
+        val hasMix = settings.colorMix.any { it.hueShift != 0 || it.satShift != 0 || it.lumShift != 0 }
+        if (!hasMix) return src
+        val w = src.width
+        val h = src.height
+        val pix = IntArray(w * h)
+        src.getPixels(pix, 0, w, 0, 0, w, h)
+        val hsv = FloatArray(3)
+        for (i in pix.indices) {
+            val c = pix[i]
+            Color.colorToHSV(c, hsv)
+            val pxHue = hsv[0]
+            var hueDelta = 0f
+            var satDelta = 0f
+            var lumDelta = 0f
+            for (chIdx in 0 until 8) {
+                val ch = settings.colorMix[chIdx]
+                if (ch.hueShift == 0 && ch.satShift == 0 && ch.lumShift == 0) continue
+                var dist = abs(pxHue - CHANNEL_HUES[chIdx])
+                if (dist > 180f) dist = 360f - dist
+                val band = if (chIdx == 0 || chIdx == 1) 28f else 38f
+                if (dist < band) {
+                    val weight = (1f - dist / band) * hsv[1]
+                    hueDelta += (ch.hueShift / 50f) * 28f * weight
+                    satDelta += (ch.satShift / 50f) * 0.65f * weight
+                    lumDelta += (ch.lumShift / 50f) * 0.38f * weight
+                }
+            }
+            if (hueDelta != 0f || satDelta != 0f || lumDelta != 0f) {
+                hsv[0] = ((hsv[0] + hueDelta) % 360f + 360f) % 360f
+                hsv[1] = (hsv[1] + satDelta).coerceIn(0f, 1f)
+                hsv[2] = (hsv[2] + lumDelta).coerceIn(0f, 1f)
+                pix[i] = Color.HSVToColor(Color.alpha(c), hsv)
+            }
+        }
+        return Bitmap.createBitmap(pix, w, h, Bitmap.Config.ARGB_8888)
+    }
+
     fun applyColorGrading(src: Bitmap, settings: CameraSettings): Bitmap {
         val output = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
@@ -127,10 +175,12 @@ object ColorGradingEngine {
             colorFilter = ColorMatrixColorFilter(buildColorMatrix(settings))
         }
         canvas.drawBitmap(src, 0f, 0f, paint)
+        val mixed = applyColorMixPixels(output, settings)
+        if (mixed != output) output.recycle()
         return if (settings.sharpness > 0) {
-            val sharpened = ImageUtils.applySharpness(output, settings.sharpness)
-            if (sharpened != output) output.recycle()
+            val sharpened = ImageUtils.applySharpness(mixed, settings.sharpness)
+            if (sharpened != mixed) mixed.recycle()
             sharpened
-        } else output
+        } else mixed
     }
 }

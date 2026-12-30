@@ -139,7 +139,7 @@ class CameraOverlayView @JvmOverloads constructor(
             val hw = 210f
             val hh = 86f
             val left = w - hw - 24f
-            val top = 128f
+            val top = 265f
             val rect = RectF(left, top, left + hw, top + hh)
             canvas.drawRoundRect(rect, 10f, 10f, histBgPaint)
 
