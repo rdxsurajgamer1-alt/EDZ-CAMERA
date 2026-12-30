@@ -2,11 +2,11 @@ package com.rdx.camerapro.processing
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import android.graphics.Color
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.Face
 import com.google.mlkit.vision.face.FaceContour
@@ -14,6 +14,7 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.math.max
 
 object FaceBeautyProcessor {
 
@@ -25,12 +26,6 @@ object FaceBeautyProcessor {
         FaceDetection.getClient(options)
     }
 
-    /**
-     * Real on-device AI Face Smooth & Pimple Reduction.
-     * - Detects exact facial contours via ML Kit.
-     * - Builds a soft skin mask that excludes eyes, eyebrows, and lips so sharpness and identity remain unchanged.
-     * - Blends edge-preserving smoothed layer with high-frequency texture preservation.
-     */
     suspend fun process(
         src: Bitmap,
         smoothIntensity: Int,
@@ -44,20 +39,6 @@ object FaceBeautyProcessor {
         val w = src.width
         val h = src.height
 
-        // Build smooth base image on downscaled bitmap for speed, then upscale
-        val scale = if (maxOf(w, h) > 1600) 0.5f else 0.75f
-        val sw = (w * scale).toInt().coerceAtLeast(16)
-        val sh = (h * scale).toInt().coerceAtLeast(16)
-        val small = Bitmap.createScaledBitmap(src, sw, sh, true)
-
-        val baseRadius = ((smoothIntensity / 100f) * 7f).toInt().coerceAtLeast(1) +
-            if (pimpleReduction) 3 else 0
-        val blurredSmall = ImageUtils.fastBlur(small, baseRadius)
-        small.recycle()
-        val smoothedFull = Bitmap.createScaledBitmap(blurredSmall, w, h, true)
-        blurredSmall.recycle()
-
-        // Create skin-only mask (includes face oval, excludes eyes/eyebrows/lips)
         val mask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val maskCanvas = Canvas(mask)
         val includePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -75,14 +56,8 @@ object FaceBeautyProcessor {
                 maskCanvas.drawPath(ovalPath, includePaint)
             } else {
                 val b = face.boundingBox
-                maskCanvas.drawOval(
-                    b.left.toFloat(), b.top.toFloat(),
-                    b.right.toFloat(), b.bottom.toFloat(),
-                    includePaint
-                )
+                maskCanvas.drawOval(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), includePaint)
             }
-
-            // Exclude eyes, eyebrows, lips so features stay razor sharp
             listOf(
                 FaceContour.LEFT_EYE,
                 FaceContour.RIGHT_EYE,
@@ -90,36 +65,96 @@ object FaceBeautyProcessor {
                 FaceContour.RIGHT_EYEBROW_TOP,
                 FaceContour.UPPER_LIP_TOP,
                 FaceContour.LOWER_LIP_BOTTOM
-            ).forEach { contourType ->
-                contourToPath(face.getContour(contourType))?.let {
-                    maskCanvas.drawPath(it, excludePaint)
-                }
+            ).forEach { type ->
+                contourToPath(face.getContour(type))?.let { maskCanvas.drawPath(it, excludePaint) }
             }
         }
 
-        // Alpha blending factor respecting skin texture preservation
-        val textureFactor = (1f - (texturePreserve / 100f) * 0.45f).coerceIn(0.35f, 1f)
-        val blendAlpha = ((smoothIntensity / 100f) * 0.72f * textureFactor +
-            if (pimpleReduction) 0.16f else 0f).coerceIn(0f, 0.85f)
+        val refScale = if (max(w, h) > 1600) 0.35f else 0.5f
+        val rw = (w * refScale).toInt().coerceAtLeast(16)
+        val rh = (h * refScale).toInt().coerceAtLeast(16)
+        val smallSrc = Bitmap.createScaledBitmap(src, rw, rh, true)
 
-        val maskedSmooth = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val msCanvas = Canvas(maskedSmooth)
-        msCanvas.drawBitmap(smoothedFull, 0f, 0f, null)
-        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-        }
-        msCanvas.drawBitmap(mask, 0f, 0f, maskPaint)
-        mask.recycle()
-        smoothedFull.recycle()
+        val spotBlurSmall = ImageUtils.fastBlur(smallSrc, 10)
+        val smoothRadius = ((smoothIntensity / 100f) * 8f).toInt().coerceIn(2, 10)
+        val lowFreqSmall = ImageUtils.fastBlur(smallSrc, smoothRadius)
+        smallSrc.recycle()
 
-        val result = src.copy(Bitmap.Config.ARGB_8888, true)
-        val canvas = Canvas(result)
-        val blendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            alpha = (blendAlpha * 255).toInt().coerceIn(0, 255)
+        val spotRef = Bitmap.createScaledBitmap(spotBlurSmall, w, h, true)
+        spotBlurSmall.recycle()
+        val lowFreq = Bitmap.createScaledBitmap(lowFreqSmall, w, h, true)
+        lowFreqSmall.recycle()
+
+        val origPix = IntArray(w * h)
+        val maskPix = IntArray(w * h)
+        val spotPix = IntArray(w * h)
+        val lowPix = IntArray(w * h)
+        val outPix = IntArray(w * h)
+
+        src.getPixels(origPix, 0, w, 0, 0, w, h)
+        mask.getPixels(maskPix, 0, w, 0, 0, w, h)
+        spotRef.getPixels(spotPix, 0, w, 0, 0, w, h)
+        lowFreq.getPixels(lowPix, 0, w, 0, 0, w, h)
+        mask.recycle(); spotRef.recycle(); lowFreq.recycle()
+
+        val texKeep = (0.28f + (texturePreserve / 100f) * 0.67f).coerceIn(0.28f, 0.95f)
+        val smoothStrength = (smoothIntensity / 100f).coerceIn(0f, 1f) * 0.82f
+
+        for (i in origPix.indices) {
+            val op = origPix[i]
+            val maskAlpha = ((maskPix[i] ushr 24) and 0xFF) / 255f
+            if (maskAlpha < 0.05f) {
+                outPix[i] = op
+                continue
+            }
+
+            var r = (op shr 16) and 0xFF
+            var g = (op shr 8) and 0xFF
+            var b = op and 0xFF
+
+            val sp = spotPix[i]
+            val sr = (sp shr 16) and 0xFF
+            val sg = (sp shr 8) and 0xFF
+            val sb = sp and 0xFF
+
+            if (pimpleReduction) {
+                val redExcess = ((r - g) - (sr - sg)).toFloat()
+                val origLum = 0.299f * r + 0.587f * g + 0.114f * b
+                val refLum = 0.299f * sr + 0.587f * sg + 0.114f * sb
+                val darkDeficit = refLum - origLum
+
+                var healWeight = 0f
+                if (redExcess > 6f) healWeight = max(healWeight, ((redExcess - 6f) / 18f).coerceIn(0f, 1f))
+                if (darkDeficit > 10f && origLum > 42f) healWeight = max(healWeight, ((darkDeficit - 10f) / 26f).coerceIn(0f, 0.85f))
+
+                if (healWeight > 0f) {
+                    val hw = (healWeight * 0.82f * maskAlpha).coerceIn(0f, 0.85f)
+                    r = (r + (sr - r) * hw).toInt().coerceIn(0, 255)
+                    g = (g + (sg - g) * hw).toInt().coerceIn(0, 255)
+                    b = (b + (sb - b) * hw).toInt().coerceIn(0, 255)
+                }
+            }
+
+            if (smoothStrength > 0f) {
+                val lp = lowPix[i]
+                val lr = (lp shr 16) and 0xFF
+                val lg = (lp shr 8) and 0xFF
+                val lb = lp and 0xFF
+
+                val nr = (lr + (r - lr) * texKeep).toInt().coerceIn(0, 255)
+                val ng = (lg + (g - lg) * texKeep).toInt().coerceIn(0, 255)
+                val nb = (lb + (b - lb) * texKeep).toInt().coerceIn(0, 255)
+
+                val bw = (smoothStrength * maskAlpha).coerceIn(0f, 0.85f)
+                r = (r + (nr - r) * bw).toInt().coerceIn(0, 255)
+                g = (g + (ng - g) * bw).toInt().coerceIn(0, 255)
+                b = (b + (nb - b) * bw).toInt().coerceIn(0, 255)
+            }
+
+            outPix[i] = (op and 0xFF000000.toInt()) or (r shl 16) or (g shl 8) or b
         }
-        canvas.drawBitmap(maskedSmooth, 0f, 0f, blendPaint)
-        maskedSmooth.recycle()
-        return result
+
+        return Bitmap.createBitmap(outPix, w, h, Bitmap.Config.ARGB_8888)
     }
 
     private fun contourToPath(contour: FaceContour?): Path? {
@@ -127,9 +162,7 @@ object FaceBeautyProcessor {
         if (pts.size < 3) return null
         val path = Path()
         path.moveTo(pts[0].x, pts[0].y)
-        for (i in 1 until pts.size) {
-            path.lineTo(pts[i].x, pts[i].y)
-        }
+        for (i in 1 until pts.size) path.lineTo(pts[i].x, pts[i].y)
         path.close()
         return path
     }
@@ -138,11 +171,7 @@ object FaceBeautyProcessor {
         suspendCancellableCoroutine { cont ->
             val input = InputImage.fromBitmap(bitmap, 0)
             detector.process(input)
-                .addOnSuccessListener { faces ->
-                    if (cont.isActive) cont.resume(faces)
-                }
-                .addOnFailureListener {
-                    if (cont.isActive) cont.resume(emptyList())
-                }
+                .addOnSuccessListener { faces -> if (cont.isActive) cont.resume(faces) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(emptyList()) }
         }
 }
