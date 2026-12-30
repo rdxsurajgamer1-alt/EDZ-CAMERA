@@ -42,4 +42,16 @@ class PreferencesManager(context: Context) {
     var showLevel: Boolean
         get() = prefs.getBoolean("show_level", true)
         set(value) = prefs.edit().putBoolean("show_level", value).apply()
+
+    var geminiApiKey: String
+        get() = prefs.getString("gemini_api_key", "") ?: ""
+        set(value) = prefs.edit().putString("gemini_api_key", value.trim()).apply()
+
+    var useGeminiProtect: Boolean
+        get() = prefs.getBoolean("use_gemini_protect", false)
+        set(value) = prefs.edit().putBoolean("use_gemini_protect", value).apply()
+
+    var geminiModel: String
+        get() = prefs.getString("gemini_model", "gemini-nano-banana-2.1") ?: "gemini-nano-banana-2.1"
+        set(value) = prefs.edit().putString("gemini_model", value.trim()).apply()
 }

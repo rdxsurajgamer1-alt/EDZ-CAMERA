@@ -45,6 +45,7 @@ import com.rdx.camerapro.databinding.ActivityMainBinding
 import com.rdx.camerapro.databinding.DialogSensorInfoBinding
 import com.rdx.camerapro.processing.ColorGradingEngine
 import com.rdx.camerapro.processing.FaceBeautyProcessor
+import com.rdx.camerapro.processing.GeminiImageEditor
 import com.rdx.camerapro.processing.ImageUtils
 import com.rdx.camerapro.processing.PortraitBlurProcessor
 import com.rdx.camerapro.storage.StorageHelper
@@ -670,15 +671,32 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
                         var working = cropped
 
-                        // 1. Real AI Portrait Blur (Protect Mode)
-                        if (settings.mode == CameraMode.PROTECT && settings.blurIntensity > 0) {
+                        var geminiUsed = false
+                        if (settings.mode == CameraMode.PROTECT && prefs.useGeminiProtect && prefs.geminiApiKey.isNotBlank()) {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(this@MainActivity, "Gemini AI editing (${settings.blurIntensity}% blur)...", Toast.LENGTH_SHORT).show()
+                            }
+                            val res = withContext(Dispatchers.IO) {
+                                GeminiImageEditor.editPhoto(working, settings.blurIntensity, prefs.geminiApiKey, prefs.geminiModel)
+                            }
+                            res.onSuccess { edited ->
+                                if (working != cropped) working.recycle()
+                                working = edited
+                                geminiUsed = true
+                            }.onFailure { err ->
+                                withContext(Dispatchers.Main) {
+                                    Toast.makeText(this@MainActivity, "Gemini unavailable (${err.message?.take(45)}), using offline blur", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+
+                        if (!geminiUsed && settings.mode == CameraMode.PROTECT && settings.blurIntensity > 0) {
                             val blurred = PortraitBlurProcessor.applyPortraitBlur(working, settings.blurIntensity)
                             if (blurred != working && working != cropped) working.recycle()
                             working = blurred
                         }
 
-                        // 2. Real AI Face Smooth & Pimple Reduction
-                        if (settings.faceSmoothEnabled || settings.pimpleReductionEnabled) {
+                        if (!geminiUsed && (settings.faceSmoothEnabled || settings.pimpleReductionEnabled)) {
                             val beauty = FaceBeautyProcessor.process(
                                 working,
                                 settings.faceSmoothIntensity,

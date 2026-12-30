@@ -2,6 +2,7 @@ package com.rdx.camerapro.ui
 
 import android.os.Bundle
 import android.widget.SeekBar
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.rdx.camerapro.databinding.ActivitySettingsBinding
 import com.rdx.camerapro.storage.StorageHelper
@@ -63,6 +64,15 @@ class SettingsActivity : AppCompatActivity() {
             "WARNING: Low Storage (${info.availableLabel})"
         } else {
             "Available Storage: ${info.availableLabel}"
+        }
+
+        binding.switchGeminiProtect.isChecked = prefs.useGeminiProtect
+        binding.switchGeminiProtect.setOnCheckedChangeListener { _, checked -> prefs.useGeminiProtect = checked }
+        binding.etGeminiApiKey.setText(prefs.geminiApiKey)
+        binding.btnSaveGeminiKey.setOnClickListener {
+            val key = binding.etGeminiApiKey.text.toString().trim()
+            prefs.geminiApiKey = key
+            Toast.makeText(this, if (key.isEmpty()) "API Key cleared" else "Gemini API Key saved on phone!", Toast.LENGTH_SHORT).show()
         }
 
         val lastCrash = RdxCrashHandler.getLastCrashLog(this)

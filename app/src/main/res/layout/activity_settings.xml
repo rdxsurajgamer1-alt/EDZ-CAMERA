@@ -79,5 +79,20 @@
             android:padding="14dp">
             <TextView android:id="@+id/tvCrashStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Crash Protection: Active" android:textColor="@color/accent_green" android:textSize="12sp"/>
         </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/bg_card"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:layout_marginTop="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Gemini AI Protect Editor" android:textColor="@color/accent_cyan" android:textSize="14sp" android:textStyle="bold" />
+            <Switch android:id="@+id/switchGeminiProtect" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Use Gemini AI in Protect Mode" android:textColor="#FFF" />
+            <EditText android:id="@+id/etGeminiApiKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:hint="Paste Gemini API Key (saved only on phone)" android:textColor="#FFF" android:textColorHint="@color/text_secondary" android:inputType="textPassword" android:textSize="13sp" />
+            <Button android:id="@+id/btnSaveGeminiKey" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Save API Key" />
+            <TextView android:id="@+id/tvGeminiPromptInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Model: gemini-nano-banana-2.1 · Auto-fallback to offline blur if quota/network unavailable." android:textColor="@color/text_secondary" android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
+
